@@ -376,3 +376,18 @@ For a batch with a sale, feed usage, medicine expense, and mortality event, the 
 ## Interview Talking Point
 
 "I added a unified batch activity timeline by normalizing multiple domain records into one timeline item type. I kept the transformation in a pure calculation helper so it is reusable and testable, and the screen only has to render normalized timeline items."
+
+## Verify It In The Code
+
+- `getBatchActivityTimeline` (`src/utils/calculations.ts:243-301`) maps sales, feed usage, expenses and mortality into one shape and sorts by date descending, then by `kind:id` for a stable order (`:297-300`).
+- Feed usage amounts use the same estimated average cost as Feature 01 (`:271`); mortality items carry no amount.
+- Wired in `src/screens/batches/BatchDetailScreen.tsx:54`; tested at `tests/calculations.test.ts:176`.
+
+## Exercises
+
+1. **Goal:** confirm the tie-break.
+   **Check:** two records on the same date always appear in the same order across reloads, ordered by kind then id.
+
+## Senior Review Notes
+
+- Because the feed amount is the live all-time average, historical feed costs in the timeline change whenever a new purchase is recorded (see Feature 01).

@@ -83,3 +83,22 @@ This keeps the control reusable and avoids duplicating date picker markup.
 ## Interview Talking Point
 
 "I reused the date-range utilities and DateRangeFilter component from Reports, then applied them to Dashboard financial summaries and recent activity. I intentionally left current pig counts unfiltered because they represent present inventory, not period activity."
+
+## Verify It In The Code
+
+- Range: `src/screens/DashboardScreen.tsx:53` calls `getDateRangeForPreset`, then lines 57-62 filter all six collections with `filterByDateRange` (`src/utils/dates.ts:104-114`).
+- Batches are filtered by **purchase date** (`DashboardScreen.tsx:57`), so pig purchase cost in a period counts only batches bought in that period.
+- Feed warnings are computed from **unfiltered** purchases and usages (`DashboardScreen.tsx:70-71`), consistent with the "current state stays current" rule above.
+- No test covers the dashboard; the range helpers are covered by `tests/dates.test.ts`.
+
+## Exercises
+
+1. **Goal:** reconcile the period numbers.
+   **Check:** choose "This Month" with a batch bought last month and sold this month; revenue includes the sale, pig cost excludes the batch, so the period profit is higher than that batch's real profit. Write one sentence for the UI explaining this.
+2. **Goal:** extract the filtering.
+   **Check:** a pure `filterBackupByRange(data, range)` helper in `src/utils/dates.ts` replaces the six inline calls on both Dashboard and Reports, with one `node --test` case.
+
+## Senior Review Notes
+
+- Dashboard (`DashboardScreen.tsx:57-62`) and Reports (`src/screens/reports/ReportsScreen.tsx:42-47`) duplicate the same six filter calls; they will drift.
+- Period profit mixes sale-date revenue with purchase-date pig cost; that is a product decision worth labelling on screen.

@@ -150,3 +150,18 @@ That test verifies `averageCostPerUnit`, which is the value the form preview use
 ## Interview Talking Point
 
 "I added a feed usage cost preview without changing the data model. The estimate is derived from existing feed purchases using the same inventory calculation that powers reports. That keeps persistence simple and prevents stale stored cost values."
+
+## Verify It In The Code
+
+- The preview reads form values with `watch` (`src/screens/transactions/FeedUsageFormScreen.tsx:40-42`), recomputes inventory excluding the usage being edited (`:43-46`), and multiplies quantity by that group's average cost (`:47-53`).
+- The same exclusion is used again on submit to decide whether to warn about over-use (`FeedUsageFormScreen.tsx:78-95`).
+- The matching re-implements the normalized key inline (`trim().toLowerCase()` plus unit) instead of reusing `getFeedInventoryKey`, which is private to `src/utils/calculations.ts:61`.
+
+## Exercises
+
+1. **Goal:** remove the duplicated key logic.
+   **Check:** exporting a `findFeedInventoryItem(inventory, feedType, unit)` helper from `calculations.ts` replaces both inline matches in the form, and a test covers `" starter feed "` matching `"Starter Feed"`.
+
+## Senior Review Notes
+
+- The whole inventory summary is recomputed on every keystroke (`watch` re-renders); fine for small data, but a `useMemo` keyed on purchases and usages would avoid it.

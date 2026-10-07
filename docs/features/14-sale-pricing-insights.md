@@ -187,3 +187,19 @@ That is easy to explain and visually reinforces that the app understands the bus
 ## Interview Talking Point
 
 "I enhanced the sale form so users can sanity-check sale pricing before saving. The form watches draft inputs, derives calculated revenue and per-pig metrics, and uses the same formula as the persisted save logic so the preview and stored data stay aligned."
+
+## Verify It In The Code
+
+- Form schema: `saleSchema` (`src/utils/validation.ts:74-112`) - `by_weight` requires positive `totalWeightKg` and `pricePerKg`; `fixed_total` requires positive `totalRevenue`.
+- Save: `src/screens/transactions/SaleFormScreen.tsx:71-81` computes revenue as weight times price for `by_weight`, and clears the weight fields for `fixed_total` sales.
+- Stored records use `saleRecordSchema` (`validation.ts:132-171`), which requires a numeric `totalRevenue` for every sale.
+- Tests: `tests/validation.test.ts:42`, `:59`, `:81`, `:98`.
+
+## Exercises
+
+1. **Goal:** check the derived total.
+   **Check:** a weight sale of 250 kg at 180/kg saves `totalRevenue` 45000, and switching the same sale to fixed-total saves `totalWeightKg` and `pricePerKg` as undefined.
+
+## Senior Review Notes
+
+- The record schema does not check that a stored `by_weight` sale's `totalRevenue` equals weight times price, so a restored backup can disagree with what the form would compute.

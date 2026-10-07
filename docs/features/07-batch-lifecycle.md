@@ -126,3 +126,25 @@ That protects the central lifecycle rule.
 ## Interview Talking Point
 
 "I improved batch lifecycle handling by deriving status from actual sales and mortality records, then using that derivation consistently in list filters, detail views, and save flows."
+
+## Verify It In The Code
+
+- `getBatchLifecycleSummary` (`src/utils/calculations.ts:303-328`): a stored `closed` always wins; otherwise zero remaining derives `sold_out`; otherwise the stored status is kept.
+- Remaining pigs come from `getBatchCurrentQuantity`, which clamps at zero (`calculations.ts:85-96`), so an oversold batch looks merely "sold out".
+- Auto-status writes: `src/screens/transactions/SaleFormScreen.tsx:97-103` (`sold_out`) and `src/screens/transactions/MortalityFormScreen.tsx:72-78` (`closed`). Both fire only when the stored status is `active`, and nothing ever moves a batch back to `active`.
+- Forms cap quantity by the current remaining count plus the quantity being edited (`SaleFormScreen.tsx:61-63`, `MortalityFormScreen.tsx:44-46`).
+- Test: `tests/calculations.test.ts:295`.
+
+## Exercises
+
+1. **Goal:** find the one-way door.
+   **Check:** sell all pigs (batch becomes `sold_out`), then edit that sale down by one pig; the stored status stays `sold_out` and the derived label keeps it, because the stored status is no longer `active`.
+2. **Goal:** see order dependence.
+   **Check:** a batch emptied by a final *loss* is `closed`, while the same batch emptied by a final *sale* is `sold_out`, even if most pigs were sold in both cases.
+3. **Goal:** write the missing test.
+   **Check:** a test asserts that a `closed` batch with pigs remaining still derives `closed`.
+
+## Senior Review Notes
+
+- Status is partly stored and partly derived; edits and deletes of sales or losses never re-derive it. Deriving status entirely (or re-deriving on every write for every affected batch) would remove the drift.
+- The overdraw case is hidden by the clamp; the audit center (`src/utils/audit.ts:128`) exists precisely because of that.

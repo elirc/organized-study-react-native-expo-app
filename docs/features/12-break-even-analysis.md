@@ -354,3 +354,17 @@ Those are intentionally not included here because this story focuses on actual r
 
 "I added break-even analysis as derived business logic. The helper combines initial pig cost, batch expenses, allocated feed cost, revenue, and remaining pig count. I kept it out of component state because it can be recalculated from the stored records, and I added tests around the full formula because financial math is high risk."
 
+## Verify It In The Code
+
+- `getBatchBreakEvenAnalysis` (`src/utils/calculations.ts:213-241`): invested cost is pig cost plus batch expenses plus feed usage cost; `remainingRevenueNeeded` is floored at 0; per-pig break-even is `null` when no pigs remain.
+- `isBreakEvenReached` is `remainingRevenueNeeded === 0` (`:239`), i.e. revenue at or above invested cost.
+- Wired in `src/screens/batches/BatchDetailScreen.tsx:70`; tested at `tests/calculations.test.ts:265`.
+
+## Exercises
+
+1. **Goal:** test the sold-out-but-short case.
+   **Check:** a batch with zero pigs left and revenue below cost returns `breakEvenRevenuePerRemainingPig: null` and `isBreakEvenReached: false`; decide what the screen should say in that case.
+
+## Senior Review Notes
+
+- Farm-wide expenses without a `batchId` are excluded from invested cost (`getBatchSpecificExpenses` filters by batch), so a batch can "break even" while the farm still loses money on shared costs.

@@ -102,3 +102,21 @@ That gives the user better feedback. If data exists but filters hide it, the app
 ## Interview Talking Point
 
 "I introduced a reusable list-control component for consistent search/sort/filter UI, while keeping each screen's filtering logic close to the data it understands."
+
+## Verify It In The Code
+
+- Shared UI: `ListControls` (`src/components/ListControls.tsx:24`), used by the batch, expense, feed purchase and feed usage lists (`src/screens/batches/BatchListScreen.tsx:90`, `src/screens/transactions/ExpenseListScreen.tsx:62`, `FeedPurchaseListScreen.tsx:53`, `FeedUsageListScreen.tsx:56`).
+- Filtering and sorting run in each screen over in-memory arrays from `useAppData()`; nothing is persisted, so filters reset when you leave the screen.
+- There are no tests for list filtering; all tests target `src/utils`.
+
+## Exercises
+
+1. **Goal:** move one filter into a pure helper.
+   **Check:** extract the batch list's search, status and sort logic into a function in `src/utils`, add a `node --test` case for "search is case-insensitive", and the screen renders the same rows as before.
+2. **Goal:** check the empty state.
+   **Check:** a search that matches nothing shows the empty-state message rather than a blank list.
+
+## Senior Review Notes
+
+- The same filter shape is re-implemented per screen; once a second rule (for example date plus status) is added to two screens, a shared helper with tests pays for itself.
+- The sales and mortality lists do not use `ListControls` (only four screens import it), so search behaviour differs between transaction types.

@@ -129,3 +129,26 @@ That test creates two feed purchases with different prices, then verifies that t
 ## Interview Talking Point
 
 "I moved feed-cost allocation into pure calculation helpers instead of screen components. That way, every part of the app uses one consistent formula for batch profit. I also tested the helper directly, because this is business-critical math."
+
+## Verify It In The Code
+
+- `getFeedInventoryKey` lower-cases and trims the feed type and appends the unit (`src/utils/calculations.ts:61-63`).
+- `getFeedAverageCostMap` (`calculations.ts:163-179`) is a **weighted all-time average** per feed type and unit: total cost divided by total quantity across every purchase ever recorded.
+- `getFeedUsageEstimatedCost` (`calculations.ts:181-188`) rebuilds that map on every call and returns `0` when no purchase matches the usage's feed type and unit.
+- `getBatchEstimatedProfit` (`calculations.ts:147-161`) still accepts an unused `_mortalityRecords` parameter, kept for call-site compatibility.
+- The test lives at `tests/calculations.test.ts:162`. Tests compile with `tsc -p tsconfig.test.json` and run with `node --test` (`package.json` `test` script).
+
+## Exercises
+
+1. **Goal:** see the average move under you.
+   **Check:** with one purchase of 10 sacks at 1000 and a batch that used 4 sacks, the batch's feed cost is 4000; add a second purchase of 10 sacks at 2000 and the *same* old usage now costs 6000 (average 1500), changing an already-closed batch's profit.
+2. **Goal:** expose the silent zero.
+   **Check:** record usage for a feed type with no purchases ("Grower Feed"); the batch detail shows no added feed cost, and the inventory screen shows that feed as `negative`.
+3. **Goal:** add a test for the mismatch case.
+   **Check:** a new `node --test` case asserts `getFeedUsageEstimatedCost` returns 0 for an unmatched unit, and fails if someone adds a cross-unit fallback without updating the test.
+
+## Senior Review Notes
+
+- **Retroactive costing.** An all-time average means new purchases rewrite historical batch profit. FIFO or "average at usage date" would keep closed batches stable; whichever is chosen should be written down as a product rule.
+- **Two definitions of cost.** Global profit (`getEstimatedNetProfit`, `calculations.ts:126-133`) subtracts *all feed purchased*, while batch profit subtracts *feed used*. Summing batch profits will not equal the dashboard's net profit whenever feed is still in stock. That is defensible, but the UI does not explain it.
+- **Quadratic work.** `getBatchFeedUsageCost` calls `getFeedUsageEstimatedCost` per usage, and each call rebuilds the average map from every purchase (`calculations.ts:185`). Build the map once per render.

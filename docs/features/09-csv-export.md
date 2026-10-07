@@ -403,3 +403,19 @@ Good next steps:
 - Let the user choose a date range before exporting.
 - Add a single zip-style export if the app later gains file-system support.
 - Add CSV import only if there is a clear product need. CSV import is much riskier than export because it must validate and reconcile user-edited spreadsheet data.
+
+## Verify It In The Code
+
+- `escapeCsvCell` (`src/utils/exporters.ts:202-215`) quotes cells containing quotes, commas, CR/LF or leading/trailing whitespace and doubles embedded quotes; `rowsToCsv` (`:217-221`) joins rows with a newline.
+- Five exports are bundled by `createCsvExports` (`exporters.ts:278`): batches (`:223`), sales (`:244`), expenses (`:255`), feed inventory (`:266`), feed transactions (`:270`).
+- Settings builds them with `useMemo` (`src/screens/settings/SettingsScreen.tsx:41`).
+- Tests: `tests/exporters.test.ts:100` (escaping) and `:153` (bundle contents).
+
+## Exercises
+
+1. **Goal:** add formula-injection protection.
+   **Check:** a buyer name `=HYPERLINK("http://x")` is exported with a leading `'` (or otherwise neutralised), and the escaping test gains cases for `=`, `+`, `-` and `@` prefixes.
+
+## Senior Review Notes
+
+- `escapeCsvCell` does not guard against spreadsheet formula injection: free-text fields such as buyer names and notes are written verbatim, so a cell starting with `=` is evaluated as a formula when the file is opened in a spreadsheet.

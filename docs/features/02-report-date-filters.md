@@ -135,3 +135,25 @@ Batch performance uses all feed purchases to estimate feed unit cost, but filter
 ## Interview Talking Point
 
 "I extracted date-range logic into reusable utilities and kept the Reports screen focused on composing filtered datasets. This makes the feature easier to test and easier to reuse later."
+
+## Verify It In The Code
+
+- Presets and range math: `getMonthDateRange` and `getDateRangeForPreset` in `src/utils/dates.ts:59-86`; `this_month` and `last_month` are computed in local time with `date-fns` `format`.
+- Filtering: `isDateInRange` compares `YYYY-MM-DD` **strings** (`dates.ts:88-102`), which is correct only because stored dates match the ISO pattern; `filterByDateRange` returns the original array when both bounds are empty (`dates.ts:104-114`).
+- Custom ranges are trimmed but **not validated** (`dates.ts:78-83`): a typed `2026-1-5` is compared as a string.
+- Reports wiring: `src/screens/reports/ReportsScreen.tsx:38-47` filters all six collections, and line 67 builds feed inventory from the *filtered* purchases and usages.
+- Tests: `tests/dates.test.ts:11` (presets) and `:24` (custom, inclusive bounds).
+
+## Exercises
+
+1. **Goal:** confirm inclusive bounds.
+   **Check:** a sale dated exactly on the custom end date appears in the report; one dated the next day does not.
+2. **Goal:** find the period-inventory trap.
+   **Check:** buy feed in the previous month and use it this month; with "This Month" selected, the Reports feed inventory shows that feed as negative, because the purchase was filtered out.
+3. **Goal:** reject bad custom input.
+   **Check:** after adding `isValidISODateString` to the custom range, typing `2026-1-5` shows an error instead of silently filtering.
+
+## Senior Review Notes
+
+- Inventory is a balance, not a flow; filtering purchases and usages by period (`ReportsScreen.tsx:67`) produces remaining quantities that are not real. Either compute inventory all-time or label it "net movement in period".
+- A start date after the end date silently returns nothing; there is no message.

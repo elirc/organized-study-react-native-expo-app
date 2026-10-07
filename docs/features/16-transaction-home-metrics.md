@@ -91,3 +91,20 @@ This keeps the rendering loop simple. The per-module differences live in configu
 ## Interview Talking Point
 
 "I upgraded the Transactions landing screen from a static menu to a lightweight operational summary. The screen still navigates to each module, but now it also surfaces counts, totals, and latest activity using the shared context and calculation helpers."
+
+## Verify It In The Code
+
+- The screen is `src/screens/transactions/TransactionsHomeScreen.tsx`; it reads all collections from `useAppData()` and builds one card per module from a configuration array whose metric fields are functions, as described above.
+- Counts and totals come straight from the in-memory arrays; there is no date filter on this screen.
+- No test covers this screen.
+
+## Exercises
+
+1. **Goal:** make one metric testable.
+   **Check:** move one card's metric function into `src/utils`, add a `node --test` case, and the card still shows the same number.
+2. **Goal:** compare with the dashboard.
+   **Check:** with the dashboard set to "This Month", the sales total here (all-time) differs from the dashboard's revenue card; decide whether either label needs a period qualifier.
+
+## Senior Review Notes
+
+- Module metrics are all-time while the dashboard can be filtered; a user comparing the two screens sees different totals for similar labels.

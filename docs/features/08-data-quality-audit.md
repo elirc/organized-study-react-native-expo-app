@@ -363,3 +363,19 @@ Good future improvements:
 ## Interview Talking Point
 
 "I added a Data Quality Audit Center because a local-first app needs a way to verify that related records still make sense together. The audit is implemented as a pure utility over the same `BackupData` shape used by storage and context, then rendered through a Settings screen. That keeps the business rules reusable, testable, and independent of React Native UI."
+
+## Verify It In The Code
+
+- Entry point: `auditDataQuality` (`src/utils/audit.ts:240-255`) runs four detectors - orphans (`:99`), overdrawn batches (`:128`), negative feed inventory (`:158`), duplicate ids across all collections (`:190`) - then `buildSummary` (`:227`).
+- Screen: `src/screens/settings/DataQualityScreen.tsx:32` calls it with the current context data.
+- Tests: five cases in `tests/audit.test.ts` (lines 101, 117, 144, 158, 172): a clean-data case plus one per detector.
+
+## Exercises
+
+1. **Goal:** connect the audit to import.
+   **Check:** after running `auditDataQuality` on the parsed backup inside the import preview, a backup with a duplicate id shows a warning before the user confirms restore.
+
+## Senior Review Notes
+
+- The audit is read-only and manual; nothing runs it automatically after imports or deletes, the two operations most likely to create the problems it detects.
+- One way such problems arise: every mutation in `src/context/AppDataContext.tsx:135-224` builds `next` from the array captured by the memoised context value, then writes the whole list to AsyncStorage. Two writes to the same collection issued before a re-render (for example a double-tap on Save) both start from the same old array, and the second save drops the first record.

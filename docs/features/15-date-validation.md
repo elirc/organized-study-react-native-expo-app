@@ -215,3 +215,18 @@ This feature is not flashy, but it is exactly the kind of quality improvement in
 ## Interview Talking Point
 
 "Because reports and filters rely on `YYYY-MM-DD` string dates, I centralized date validation in a reusable helper and wired it into the Zod schemas. That protects every form and backup import path without duplicating checks in screen components."
+
+## Verify It In The Code
+
+- `isValidISODateString` (`src/utils/dates.ts:19-41`) checks the pattern, then round-trips through `Date.UTC` to reject impossible dates such as `2026-02-30`.
+- `dateString()` in `src/utils/validation.ts:13-16` wraps it for every form date field; metadata timestamps (`createdAt`, `updatedAt`) are only required non-empty strings (`validation.ts:122-126`).
+- Tests: `tests/dates.test.ts:40` and `tests/validation.test.ts:119`.
+
+## Exercises
+
+1. **Goal:** see why metadata is looser.
+   **Check:** a backup with `createdAt: "yesterday"` still imports, while `saleDate: "2026-02-30"` is rejected; decide whether metadata should be ISO-validated too.
+
+## Senior Review Notes
+
+- The `value.length === 0 ||` branch in `dateString` (`validation.ts:14`) can never matter, because `requiredString` already rejects empty strings; it is harmless but misleading.

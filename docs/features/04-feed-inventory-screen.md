@@ -106,3 +106,24 @@ This is a small but important product choice. If inventory is overused or empty,
 ## Interview Talking Point
 
 "I added a dedicated inventory screen, but kept inventory derived from purchases and usage instead of storing duplicate remaining quantities. That keeps the data model simpler and reduces sync bugs."
+
+## Verify It In The Code
+
+- Summary: `getFeedInventorySummary` (`src/utils/calculations.ts:343-390`) groups purchases and usages by the normalized key, keeps the first-seen display spelling, and computes `remainingValue` only from non-negative remaining quantity (`:386`).
+- Health: `getInventoryHealth` (`calculations.ts:392-406`) - `negative` below 0, `empty` at 0, `low` at or below 20% of purchased, else `healthy`. A usage-only group (no purchases, positive usage) is `negative`.
+- Screen: `src/screens/transactions/FeedInventoryScreen.tsx:31-36` sorts by health then name and counts items needing attention; the dashboard reuses the same helpers for warnings (`src/screens/DashboardScreen.tsx:70-71`).
+- Test: `tests/calculations.test.ts:325` (case-insensitive grouping, units kept separate). `getInventoryHealth` itself has no test.
+
+## Exercises
+
+1. **Goal:** pin the 20% threshold.
+   **Check:** a new test shows 2 of 10 remaining is `low` and 3 of 10 is `healthy`.
+2. **Goal:** see unit separation.
+   **Check:** buy "Starter Feed" in `sack` and use it in `kg`; the screen shows two rows, one `negative`.
+3. **Goal:** see the save-anyway path.
+   **Check:** in the feed usage form, using more than remains triggers the "Inventory warning" alert with a "Save anyway" option (`src/screens/transactions/FeedUsageFormScreen.tsx:78-95`), and saving makes this screen show `negative`.
+
+## Senior Review Notes
+
+- Negative inventory is allowed by design (warning, not block). That is a reasonable field-app choice, but only the audit center (Feature 08) later flags it as a data-quality issue.
+- There is no unit conversion; the same feed bought in sacks and used in kilograms can never reconcile.

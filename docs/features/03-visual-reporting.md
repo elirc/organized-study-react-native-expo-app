@@ -84,3 +84,20 @@ The app still uses a restrained business-tool design. We are not making a market
 ## Interview Talking Point
 
 "I added lightweight chart components to make the app easier to understand during a demo, but kept the implementation simple and reusable. The screens provide data, and the chart component handles presentation."
+
+## Verify It In The Code
+
+- `SimpleBarChart` (`src/components/SimpleBarChart.tsx:17`) is dependency-free. The scale is the largest **absolute** value, floored at 1 (`:18`), and each non-zero bar is at least 5% wide (`:25`), so empty data cannot divide by zero.
+- It is used on the dashboard (`src/screens/DashboardScreen.tsx:162`) and twice on Reports (`src/screens/reports/ReportsScreen.tsx:104,164`; the second for top expense categories with `formatCurrency`).
+- There are no tests for this component; `tests/` only covers `src/utils`.
+
+## Exercises
+
+1. **Goal:** see the absolute-value choice.
+   **Check:** feed the chart one positive and one negative value of the same magnitude; both bars render the same width, so only the formatted label tells them apart.
+2. **Goal:** make scaling testable.
+   **Check:** move the width formula into a pure helper in `src/utils` and add a `node --test` case for zero, tiny and negative values.
+
+## Senior Review Notes
+
+- Because widths use `Math.abs`, a loss-making batch draws as large a bar as an equally profitable one. If profit is ever charted, negative bars need a distinct colour or direction.

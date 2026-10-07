@@ -101,3 +101,23 @@ This test protects an important rule: a sale cannot have zero pigs sold.
 ## Interview Talking Point
 
 "Because backup restore accepts raw JSON, I added runtime validation with Zod before writing imported data into local storage. TypeScript helps during development, but Zod protects runtime boundaries."
+
+## Verify It In The Code
+
+- `backupDataSchema` (`src/utils/validation.ts:174-181`) validates all six collections and is checked against the TypeScript model with `satisfies z.ZodType<BackupData>`.
+- Record schemas add `id`, `createdAt`, `updatedAt` via `persistedMetadataSchema.merge` (`validation.ts:122-131`); sales use a separate record schema that requires a stored `totalRevenue` (`validation.ts:132-171`).
+- Import path: `parseBackupJson` (`src/context/AppDataContext.tsx:77-79`) then `storageImportAllData`, `markAppInitialized`, `applyData` (`AppDataContext.tsx:227-232`). Zod throws on the first invalid record, so nothing is written for an invalid backup.
+- Test: `tests/validation.test.ts:204`.
+
+## Exercises
+
+1. **Goal:** prove all-or-nothing on shape errors.
+   **Check:** import a backup whose last sale has `quantitySold: 0`; the import fails and the existing data is unchanged.
+2. **Goal:** find what shape validation cannot see.
+   **Check:** import a backup where a feed usage references a `batchId` that does not exist; it is accepted, and the Data Quality screen (Feature 08) reports an orphan.
+
+## Senior Review Notes
+
+- Schema validation is per record. Duplicate ids, orphan `batchId`s and over-sold batches pass import; `auditDataQuality` (`src/utils/audit.ts:240`) can detect them but is not run on import.
+- For `by_weight` sales the record schema checks that weight and price are present but not that `totalRevenue` equals weight times price, so a hand-edited backup can carry inconsistent revenue.
+- The import writes six AsyncStorage keys one after another; an app kill part-way leaves a mixed state. The storage layer has no transaction (`src/services/storageService.ts:33-35`).

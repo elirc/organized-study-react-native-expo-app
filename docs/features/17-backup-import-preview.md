@@ -402,3 +402,18 @@ Good next steps:
 - Show warnings when a backup has zero batches but many transactions.
 - Add a confirmation dialog that repeats the record counts before the final restore.
 - Support downloadable backup files instead of clipboard-only JSON.
+
+## Verify It In The Code
+
+- `getBackupImportPreview` (`src/utils/exporters.ts:356-407`) returns one of three states: `empty`, `invalid` (JSON parse or schema failure, reporting only the **first** Zod issue with its path), or `valid` (with per-collection counts from `getBackupRecordCounts`, `:323`).
+- Settings memoises it on the pasted text (`src/screens/settings/SettingsScreen.tsx:42`).
+- Test: `tests/exporters.test.ts:136` covers empty, malformed, wrong-shape and valid input.
+
+## Exercises
+
+1. **Goal:** show more than the first problem.
+   **Check:** a backup with two invalid records lists both paths in the preview, and the test asserts the count of issues.
+
+## Senior Review Notes
+
+- The preview and the actual import parse the JSON separately (`exporters.ts:356` vs `src/context/AppDataContext.tsx:77-79`); they agree today because both use `backupDataSchema`, but "valid" in the preview does not include the referential checks from Feature 08.
